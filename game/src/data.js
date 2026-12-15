@@ -38,31 +38,35 @@ export const SCENES = [
     id: 'meadow', name: 'Pumpkin Meadow', biome: 'meadow', season: 2, // Autumn -> Winter
     tagline: 'The harvest sleeps under first snow',
     objects: [
+      // Cover scene: the seven Normal targets are the seven BIGGEST
+      // changes (house snow-roof, two bare winter trees, giant pumpkin
+      // -> giant snowman, sunglasses cat -> scarf cat, kite flown
+      // across, sled arrived) so every difference reads at thumbnail.
       o('tree', 14, 46, 9, '#e8762d', { c: '#cfe9fb', v: 1 }),
       o('tree', 86, 42, 8, '#d94f30', { c: '#d8efff', v: 1 }),
-      o('pine', 68, 40, 7, '#2e8b6e'),
+      o('pine', 68, 40, 7.4, '#2e8b6e'),
       o('house', 50, 44, 10, '#ffb84d', { v: 1 }),
-      o('pumpkin', 24, 78, 5, '#f07d1a', { k: 'snowman', c: '#ffffff', s: 1.25 }),
-      o('pumpkin', 76, 82, 4.4, '#f59a23', { hide: 1 }),
-      o('kite', 34, 20, 4.6, '#ff4d6d', { dx: 26, dy: 7, c: '#4dc9ff' }),
-      o('bird', 60, 24, 3.4, '#7c5cff', { dx: -14, dy: 5 }),
-      o('cat', 40, 86, 4.2, '#ff9f43', { v: 1 }),
-      o('bench', 58, 80, 5.4, '#a9714b', { v: 1 }),
+      o('pumpkin', 21, 77, 6.8, '#f07d1a', { k: 'snowman', c: '#ffffff', s: 1.22 }),
+      o('pumpkin', 77, 84, 4.4, '#f59a23', { hide: 1 }),
+      o('kite', 32, 19, 6, '#ff4d6d', { dx: 22, dy: 2, c: '#4dc9ff' }),
+      o('bird', 62, 22, 3.4, '#7c5cff', { dx: -16, dy: 7 }),
+      o('cat', 40, 85, 6.2, '#ff9f43', { v: 1 }),
+      o('bench', 58, 81, 5.2, '#a9714b', { v: 1 }),
       o('lamp', 8, 68, 4.6, '#ffd93d', { v: 1 }),
-      o('mushroom', 90, 74, 3.6, '#ff5d5d'),
-      o('flower', 18, 90, 3, '#ff6bcb'),
-      o('flower', 66, 92, 3, '#ffd93d'),
-      o('bush', 32, 64, 4.6, '#57b368'),
-      o('bush', 82, 62, 4.2, '#3f9d63'),
+      o('mushroom', 91, 73, 3.8, '#ff5d5d'),
+      o('flower', 13, 92, 3.2, '#ff6bcb'),
+      o('flower', 66, 93, 3.2, '#ffd93d'),
+      o('bush', 31, 63, 4.8, '#57b368'),
+      o('bush', 83, 61, 4.4, '#3f9d63'),
       o('fence', 46, 66, 6, '#c98d5e'),
-      o('sign', 94, 88, 3.8, '#b07a45'),
-      o('basket', 52, 90, 3.8, '#d9a05b'),
-      o('cloud', 22, 14, 6, '#ffffff'),
-      o('cloud', 78, 12, 5, '#ffffff'),
-      o('sun', 92, 16, 5, '#ffd93d'),
-      o('butterfly', 44, 32, 2.8, '#ff8fab'),
-      o('rock', 12, 84, 3.6, '#b8c4ce'),
-      o('sled', 70, 71, 4.4, '#e63946', { show: 1 }),
+      o('sign', 94, 89, 3.8, '#b07a45'),
+      o('basket', 52, 91, 3.8, '#d9a05b'),
+      o('cloud', 20, 13, 5.6, '#ffffff'),
+      o('cloud', 79, 11, 4.8, '#ffffff'),
+      o('sun', 92, 15, 5.2, '#ffd93d'),
+      o('butterfly', 44, 33, 3, '#ff8fab'),
+      o('rock', 10, 84, 3.6, '#b8c4ce'),
+      o('sled', 73, 69, 6, '#e63946', { show: 1 }),
     ],
   },
   {
@@ -401,10 +405,10 @@ export const SCENES = [
 // These shift for free between panels and are never a counted difference;
 // the pill under the panels says so in game, so the hunt stays fair.
 export const PALETTES = [
-  ['#8fe3ff', '#e8fbff', '#a8e6a1', '#7ed491', '#b8f0a8'], // Spring
-  ['#4dc9ff', '#d8f7ff', '#8fe388', '#57b368', '#a5e88a'], // Summer
-  ['#ffb84d', '#fff3d6', '#f2a65a', '#e8762d', '#f7c873'], // Autumn
-  ['#a8d8ff', '#f4faff', '#d6ecff', '#eaf6ff', '#ffffff'], // Winter
+  ['#6fd8ff', '#eafcff', '#9fe39a', '#6fce82', '#b2f2a4'], // Spring: candy sky, fresh greens
+  ['#2fb9ff', '#d8f7ff', '#7ede7e', '#46b364', '#9fe884'], // Summer: saturated blue + green
+  ['#63c2f7', '#e8f7ff', '#f2a65a', '#e8873a', '#f7c873'], // Autumn: clear blue sky so orange trees pop
+  ['#5fb8f5', '#eaf7ff', '#bfe3ff', '#e2f2ff', '#ffffff'], // Winter: rich blue sky, white ground
 ];
 
 export const sceneById = (id) => SCENES.find((s) => s.id === id) || SCENES[0];

@@ -1,9 +1,14 @@
 // ONE SEASON LATER — entrypoint (Node standard library only).
 //
 // The game: two panels of the same place, the right one exactly one
-// season later. Season sky/ground colours shift for free and never
-// count; the hunt is object changes the season caused — a pumpkin patch
-// become a snowman, umbrellas folded, eggs hatched, a kite flown off.
+// season later, each a layered storybook diorama (textured clouds,
+// pine-crested hills, stepping-stone paths, leaf piles/snowdrifts,
+// contact shadows). Season sky/ground colours shift for free and never
+// count; the hunt is BIG object changes the season caused — a giant
+// jack-o'-lantern become a giant snowman, a sunglasses cat bundled into
+// hat+scarf, orange canopy gone to bare snow-dusted branches, umbrellas
+// folded, eggs hatched, a kite flown across. Finds burst into confetti
+// with sparkle rings and "+300" popups on both panels.
 // 12 authored places (meadow, harbor, orchard, pond, market, beach,
 // camp, bakery street, mountain lake, oasis, snow village, balloon
 // festival), each with 10-14 authored changes; Easy asks for the 5

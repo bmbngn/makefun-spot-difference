@@ -9,11 +9,16 @@ Entry for the make.fun bounty **Make the best spot the difference game**.
 
 Two panels of one place, a season apart: Pumpkin Meadow in Autumn beside
 the same meadow under first snow, a harbor with its sails down, an orchard
-where blossom became fruit. Season sky and ground colours shift for free
-and never count — the hunt is object changes the season caused: a pumpkin
-patch become a snowman, umbrellas folded away, eggs hatched, a kite flown
-off, a cat that put on a scarf. Tap a change in either panel and it is
-circled in coral on both, with a counter of how many still hide.
+where blossom became fruit. Each panel is a layered storybook diorama —
+textured clouds, pine-crested hills, stepping-stone paths, leaf piles or
+snowdrifts, contact shadows under every object. Season sky and ground
+colours shift for free and never count — the hunt is object changes the
+season caused, drawn BIG: a giant jack-o'-lantern become a giant snowman,
+a sunglasses cat bundled into hat and scarf, bare snow-dusted branches
+where orange canopy was, umbrellas folded away, eggs hatched, a kite flown
+across the sky. Tap a change in either panel and it bursts into confetti,
+circled in coral with sparkles on both panels, a "+300" popup and a fat
+counter of how many still hide.
 
 ## Run it
 

@@ -153,37 +153,92 @@ function button(x, y, w, h, label, action, fill = '#ffffff', color = INK, size =
   app.buttons.push({ x, y, w, h, action });
 }
 
+// Panels are static art (only rings/HUD animate), so each rendered
+// panel is cached offscreen keyed by scene/season/side/size. The menu
+// draws 24 mini panels and play redraws two big ones every frame;
+// without the cache the detailed diorama art would repaint constantly.
+const panelCache = new Map();
+function cachedPanel(rect, scene, season, side) {
+  const key = `${scene.id}|${season}|${side}|${rect.w}x${rect.h}`;
+  let c = panelCache.get(key);
+  if (c) return c;
+  if (panelCache.size > 40) panelCache.clear();
+  c = document.createElement('canvas');
+  c.width = rect.w; c.height = rect.h;
+  const g = c.getContext('2d');
+  g.scale(rect.w / 100, rect.h / 100);
+  drawPanel(g, scene, season, side);
+  // Gentle top-light vignette so the diorama feels lit, not flat.
+  const vg = g.createLinearGradient(0, 0, 0, 100);
+  vg.addColorStop(0, 'rgba(255,255,255,0.10)'); vg.addColorStop(0.7, 'rgba(255,255,255,0)');
+  vg.addColorStop(1, 'rgba(51,65,92,0.08)');
+  g.fillStyle = vg; g.fillRect(0, 0, 100, 100);
+  panelCache.set(key, c);
+  return c;
+}
+
 function drawPanelAt(rect, scene, season, side) {
   ctx.save();
-  roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 22);
-  ctx.clip();
-  ctx.translate(rect.x, rect.y);
-  ctx.scale(rect.w / 100, rect.h / 100);
-  drawPanel(ctx, scene, season, side);
+  ctx.shadowColor = 'rgba(51,65,92,0.32)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 9;
+  roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 24);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
-  roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 22); ctx.stroke();
-  ctx.strokeStyle = 'rgba(51,65,92,0.20)'; ctx.lineWidth = 2;
-  roundRect(ctx, rect.x - 3, rect.y - 3, rect.w + 6, rect.h + 6, 25); ctx.stroke();
+  ctx.save();
+  roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 24);
+  ctx.clip();
+  ctx.drawImage(cachedPanel(rect, scene, season, side), rect.x, rect.y);
+  ctx.restore();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7;
+  roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 24); ctx.stroke();
+  ctx.strokeStyle = 'rgba(51,65,92,0.22)'; ctx.lineWidth = 2;
+  roundRect(ctx, rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 28); ctx.stroke();
 }
 
 const toPanel = (rect, lx, ly) => ({ x: rect.x + (lx / 100) * rect.w, y: rect.y + (ly / 100) * rect.h });
 
+// A four-point sparkle star, the game's "found it!" punctuation.
+function sparkle(x, y, r, color, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath();
+  ctx.moveTo(0, -r); ctx.quadraticCurveTo(r * 0.18, -r * 0.18, r, 0);
+  ctx.quadraticCurveTo(r * 0.18, r * 0.18, 0, r);
+  ctx.quadraticCurveTo(-r * 0.18, r * 0.18, -r, 0);
+  ctx.quadraticCurveTo(-r * 0.18, -r * 0.18, 0, -r);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+
+// The found ring: thick coral double ring with a white keyline, a burst
+// of gold sparkles riding the circumference, and a fat teal check badge.
+// It must shout "ketemu!" from across the room / at thumbnail size.
 function drawRing(rect, spot, color, width, scale = 1, check = false) {
   const p = toPanel(rect, spot.x, spot.y);
-  const r = Math.max(26, (spot.r / 100) * rect.w * 1.25) * scale;
+  const r = Math.max(28, (spot.r / 100) * rect.w * 1.28) * scale;
+  if (check) { // soft halo behind the ring
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 9, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,77,109,0.28)'; ctx.lineWidth = 13; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4; ctx.stroke();
   ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
-  ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = width + 2.5; ctx.stroke();
   if (check) {
-    ctx.beginPath(); ctx.arc(p.x + r * 0.78, p.y - r * 0.78, 15, 0, Math.PI * 2);
+    const cols = ['#ffb703', '#ffd93d', '#ff8fab', '#ffb703', '#06d6a0', '#ffd93d', '#ff8fab', '#ffb703'];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.4;
+      sparkle(p.x + Math.cos(a) * (r + 13), p.y + Math.sin(a) * (r + 13),
+        i % 2 ? 9 : 13, cols[i], a);
+    }
+    const bx = p.x + r * 0.74, by = p.y - r * 0.74;
+    ctx.save();
+    ctx.shadowColor = 'rgba(51,65,92,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    ctx.beginPath(); ctx.arc(bx, by, 19, 0, Math.PI * 2);
     ctx.fillStyle = TEAL; ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.restore();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(p.x + r * 0.78 - 7, p.y - r * 0.78);
-    ctx.lineTo(p.x + r * 0.78 - 2, p.y - r * 0.78 + 6);
-    ctx.lineTo(p.x + r * 0.78 + 8, p.y - r * 0.78 - 6);
+    ctx.moveTo(bx - 8.5, by + 0.5); ctx.lineTo(bx - 2.5, by + 7); ctx.lineTo(bx + 9.5, by - 7.5);
     ctx.stroke();
   }
 }
@@ -196,11 +251,25 @@ function drawPlay() {
   const blinking = now() < app.blinkUntil;
 
   // Header: name + twist on the left, score/combo on the right.
-  text('🍂 ONE SEASON LATER ❄', 26, 34, 37, INK);
-  text(`${scene.name} — the right picture is one season later`, 28, 72, 20, '#6b7a90', 'left', 700);
-  pill(880, 14, 176, 44, GOLD, `★ ${r.score}`, 23, '#5b3a00');
-  pill(1070, 14, 184, 44, r.combo >= 2 ? CORAL : '#c9d6e3',
-    r.combo >= 2 ? `🔥 COMBO ×${r.combo}` : 'combo —', 21);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,159,67,0.55)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 3;
+  text('🍂 ONE SEASON LATER ❄', 26, 34, 40, INK);
+  ctx.restore();
+  text(`${scene.name} — same place, one season later. Spot what changed!`, 28, 74, 20.5, '#5d6f88', 'left', 700);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,183,3,0.65)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+  pill(868, 12, 186, 48, GOLD, `★ ${r.score}`, 25, '#5b3a00');
+  ctx.restore();
+  if (r.combo >= 2) { // combo pill glows and throws sparkles when lit
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,77,109,0.8)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 3;
+    pill(1066, 12, 190, 48, CORAL, `🔥 COMBO ×${r.combo}`, 23);
+    ctx.restore();
+    sparkle(1062, 12, 12, '#ffb703', 0.4); sparkle(1258, 58, 10, '#ffd93d', 0.9);
+    sparkle(1256, 8, 8, '#ff8fab', 0.2);
+  } else {
+    pill(1066, 12, 190, 48, '#c9d6e3', 'combo —', 21);
+  }
   text(`${MODES.find((m) => m.id === r.mode).label} · ${r.difficulty.label}` +
     (r.mode === 'endless' || r.mode === 'timed' ? ` · level ${app.level}` : ''),
     1254, 82, 18, '#6b7a90', 'right', 700);
@@ -248,16 +317,38 @@ function drawPlay() {
     ctx.moveTo(p.x + 16, p.y - 16); ctx.lineTo(p.x - 16, p.y + 16);
     ctx.stroke();
   }
-  // Particles + floating score.
+  // Confetti + sparkle particles, then floating score popups on a
+  // white pill so "+300" reads over any scene colour.
   for (const pt of app.particles) {
-    ctx.globalAlpha = Math.max(0, 1 - pt.age / 700);
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-    ctx.fillStyle = pt.color; ctx.fill();
+    ctx.globalAlpha = Math.max(0, 1 - pt.age / 850);
+    if (pt.shape === 'star') sparkle(pt.x, pt.y, pt.r * 2.1, pt.color, pt.age * 0.006);
+    else if (pt.shape === 'rect') {
+      ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.age * 0.01 + pt.r);
+      ctx.fillStyle = pt.color; ctx.fillRect(-pt.r, -pt.r * 0.45, pt.r * 2, pt.r * 0.9);
+      ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fillStyle = pt.color; ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
   for (const pop of app.pops) {
-    ctx.globalAlpha = Math.max(0, 1 - pop.age / 1100);
-    text(pop.label, pop.x, pop.y - pop.age * 0.045, 27, pop.color, 'center');
+    const a = Math.max(0, 1 - pop.age / 1250);
+    const rise = pop.age * 0.05;
+    const popScale = pop.age < 160 ? 0.6 + 0.4 * (pop.age / 160) : 1;
+    ctx.globalAlpha = a;
+    ctx.font = `900 ${Math.round(34 * popScale)}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
+    const w = ctx.measureText(pop.label).width + 34;
+    ctx.save();
+    ctx.shadowColor = 'rgba(51,65,92,0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    roundRect(ctx, pop.x - w / 2, pop.y - rise - 24, w, 48, 24);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = pop.color; ctx.lineWidth = 3.5;
+    roundRect(ctx, pop.x - w / 2, pop.y - rise - 24, w, 48, 24); ctx.stroke();
+    text(pop.label, pop.x, pop.y - rise + 1, Math.round(34 * popScale), pop.color, 'center', 900);
+    sparkle(pop.x - w / 2 - 6, pop.y - rise - 22, 11, '#ffb703', 0.5);
+    sparkle(pop.x + w / 2 + 6, pop.y - rise + 20, 9, '#ff8fab', 1);
   }
   ctx.globalAlpha = 1;
 
@@ -286,19 +377,28 @@ function drawPlay() {
 
   // Bottom bar: counter, timer, tools.
   const left = remaining(r);
+  ctx.save();
+  ctx.shadowColor = 'rgba(51,65,92,0.25)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
   roundRect(ctx, 24, 678, 1232, 98, 22);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(51,65,92,0.16)'; ctx.lineWidth = 2; ctx.stroke();
-  text(`Found ${r.found.length} / ${r.targets.length}`, 48, 712, 34, INK);
-  pill(48, 736, 196, 34, left ? CORAL : TEAL, left ? `${left} still hiding` : 'all found!', 19);
-  // Progress dots.
+  ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(51,65,92,0.16)'; ctx.lineWidth = 2;
+  roundRect(ctx, 24, 678, 1232, 98, 22); ctx.stroke();
+  text(`Found ${r.found.length} / ${r.targets.length}`, 48, 710, 40, INK, 'left', 900);
+  ctx.save();
+  if (left) { ctx.shadowColor = 'rgba(255,77,109,0.55)'; ctx.shadowBlur = 12; }
+  pill(48, 738, 210, 34, left ? CORAL : TEAL, left ? `🔎 ${left} still hiding` : '🎉 all found!', 19);
+  ctx.restore();
+  // Progress dots: fat teal checks for found, hollow for hiding.
   r.targets.forEach((obj, i) => {
-    ctx.beginPath(); ctx.arc(286 + i * 34, 712, 13, 0, Math.PI * 2);
+    const dx = 334 + i * 33;
+    ctx.beginPath(); ctx.arc(dx, 710, 15.5, 0, Math.PI * 2);
     ctx.fillStyle = isFound(r, obj) ? TEAL : '#e3ebf2'; ctx.fill();
-    ctx.strokeStyle = isFound(r, obj) ? TEAL : '#b9c9d8'; ctx.lineWidth = 2.5; ctx.stroke();
-    if (isFound(r, obj)) text('✓', 286 + i * 34, 713, 16, '#ffffff', 'center');
+    ctx.strokeStyle = isFound(r, obj) ? TEAL : '#a9bfd4'; ctx.lineWidth = 3; ctx.stroke();
+    if (isFound(r, obj)) text('✓', dx, 711, 19, '#ffffff', 'center', 900);
+    else text('?', dx, 711, 17, '#93a5ba', 'center', 900);
   });
-  text('season colours don’t count', 286, 750, 17, '#6b7a90', 'left', 700);
+  text('season colours don’t count', 320, 750, 17, '#6b7a90', 'left', 700);
   // Timer.
   const urgent = isFinite(r.timeLeft) && r.timeLeft < 20 && r.status === 'playing';
   text(`⏱ ${fmtTime(r.timeLeft)}`, 700, 712, 32, urgent ? '#e63946' : INK, 'center');
@@ -359,9 +459,13 @@ function drawEndCard() {
 
 // ---- menu / map screen -------------------------------------------------
 function drawMenu() {
-  text('🍂 ONE SEASON LATER ❄', 640, 48, 52, INK, 'center');
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,159,67,0.6)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 4;
+  text('🍂 ONE SEASON LATER ❄', 640, 48, 56, INK, 'center', 900);
+  ctx.restore();
+  sparkle(268, 30, 13, '#ffb703', 0.4); sparkle(1014, 66, 11, '#ff8fab', 0.9);
   text('Spot what changed when the season turned — the right picture is the same place, one season later.',
-    640, 92, 21, '#6b7a90', 'center', 700);
+    640, 94, 21.5, '#5d6f88', 'center', 700);
 
   // Mode pills.
   MODES.forEach((m, i) => {
@@ -413,12 +517,15 @@ function drawMenu() {
 
 // ---- actions -----------------------------------------------------------
 function burst(x, y) {
-  const colors = [CORAL, GOLD, TEAL, '#7c5cff', '#ff8fab'];
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2;
+  const colors = [CORAL, GOLD, TEAL, '#7c5cff', '#ff8fab', '#4dc9ff'];
+  const shapes = ['star', 'rect', 'dot'];
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * Math.PI * 2 + (i % 3) * 0.14;
+    const speed = 70 + (i % 6) * 30;
     app.particles.push({
-      x, y, vx: Math.cos(a) * (60 + (i % 5) * 26), vy: Math.sin(a) * (60 + (i % 5) * 26) - 40,
-      r: 3 + (i % 4), color: colors[i % colors.length], age: 0,
+      x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 55,
+      r: 3.4 + (i % 4) * 1.1, color: colors[i % colors.length],
+      shape: shapes[i % 3], age: 0,
     });
   }
 }
@@ -512,13 +619,34 @@ function stageShot(name) {
     app.round.timeLeft = 96;
     return;
   }
-  // cover (default): circle the three most legible changes — pumpkin
-  // become snowman, orange tree under snow, kite flown across the sky.
+  // cover (default): circle the three most legible changes — giant
+  // pumpkin become giant snowman, orange tree gone bare under snow,
+  // kite flown across the sky — mid-celebration: confetti still in the
+  // air around the snowman ring and a fat "+300 ×3" popup above it.
+  // The four still hiding (snowy house roof, second bare tree, cat in
+  // scarf+hat, new sled) are all big enough to spot while scanning.
   app.mode = 'campaign'; app.difficulty = 'normal';
   startRound('meadow');
   stageFinds(3, ['pumpkin', 'tree', 'kite']);
   app.round.combo = 3;
   app.round.timeLeft = 128;
+  stageCelebration(1, 21, 77, '+300 ×3');
+  stageCelebration(0, 32, 19, null); // smaller confetti at the kite ring
+}
+
+// Freeze a find-celebration at its prettiest instant for screenshots:
+// burst particles pre-advanced along their arcs, popup already popped.
+function stageCelebration(side, lx, ly, label) {
+  const p = toPanel(PANELS[side], lx, ly);
+  const before = app.particles.length;
+  burst(p.x, p.y);
+  for (const pt of app.particles.slice(before)) {
+    pt.age = label ? 320 : 380;
+    pt.x += pt.vx * (pt.age / 1000);
+    pt.y += pt.vy * (pt.age / 1000) + 130 * (pt.age / 1000) ** 2;
+    pt.r *= label ? 0.85 : 0.75; // confetti frames the find, never covers it
+  }
+  if (label) app.pops.push({ x: p.x + 34, y: p.y - 104, label, color: CORAL, age: 190 });
 }
 
 function stageFinds(n, preferKinds = []) {
@@ -550,14 +678,21 @@ function frame(ts) {
     for (const pt of app.particles) {
       pt.age += dt * 1000; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 260 * dt;
     }
-    app.particles = app.particles.filter((pt) => pt.age < 700);
+    app.particles = app.particles.filter((pt) => pt.age < 850);
     for (const pop of app.pops) pop.age += dt * 1000;
-    app.pops = app.pops.filter((pop) => pop.age < 1100);
+    app.pops = app.pops.filter((pop) => pop.age < 1250);
   }
 
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#fff7e6'); bg.addColorStop(0.55, '#ffeef6'); bg.addColorStop(1, '#e6f7ff');
+  bg.addColorStop(0, '#fff3d9'); bg.addColorStop(0.5, '#ffe9f4'); bg.addColorStop(1, '#dff4ff');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // Faint confetti-dot wallpaper behind the panels (deterministic grid).
+  const dotCols = ['rgba(255,77,109,0.16)', 'rgba(255,183,3,0.2)', 'rgba(6,168,150,0.16)', 'rgba(77,201,255,0.2)'];
+  for (let i = 0; i < 90; i++) {
+    const dx = ((i * 137) % 1260) + 10, dy = ((i * 89) % 780) + 10;
+    ctx.beginPath(); ctx.arc(dx, dy, 3 + (i % 3), 0, Math.PI * 2);
+    ctx.fillStyle = dotCols[i % 4]; ctx.fill();
+  }
   app.buttons = [];
   if (app.screen === 'menu') drawMenu(); else drawPlay();
   requestAnimationFrame(frame);
